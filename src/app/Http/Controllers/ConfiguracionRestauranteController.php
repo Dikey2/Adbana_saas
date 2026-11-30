@@ -47,6 +47,9 @@ class ConfiguracionRestauranteController extends Controller
             'lema' => ['nullable', 'string', 'max:80'],
             'color' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/'],
             'portada' => ['nullable', 'string', 'max:255', 'regex:~^(https://[^\\s]+|/(?!/)[^\\s]*)$~'],
+            // Ubicación del local para el mapa de la app móvil.
+            'latitud' => ['nullable', 'numeric', 'between:-90,90', 'required_with:longitud'],
+            'longitud' => ['nullable', 'numeric', 'between:-180,180', 'required_with:latitud'],
         ]);
         DB::transaction(function () use ($request, $datos): void {
             $restaurante = Restaurante::whereKey($request->user()->restaurante_id)->lockForUpdate()->firstOrFail();

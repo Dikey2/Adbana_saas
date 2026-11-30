@@ -3,9 +3,12 @@
 namespace App\Models;
 
 use App\Models\Concerns\BelongsToRestaurante;
+use App\Observers\PedidoObserver;
 use App\Support\Money;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Model;
 
+#[ObservedBy(PedidoObserver::class)]
 class Pedido extends Model
 {
     use BelongsToRestaurante;
@@ -14,7 +17,7 @@ class Pedido extends Model
 
     protected $hidden = ['huella_operacion'];
 
-    protected $fillable = ['restaurante_id', 'user_id', 'cliente_nombre', 'cliente_telefono', 'tipo', 'mesa', 'direccion', 'estado', 'medio_pago', 'total', 'notas', 'caja_id', 'recibido', 'vuelto', 'cobrado_at', 'clave_operacion', 'cuenta_id', 'pagado', 'devuelto', 'anulado_at', 'motivo_cancelacion'];
+    protected $fillable = ['restaurante_id', 'user_id', 'cliente_id', 'cliente_nombre', 'cliente_telefono', 'tipo', 'mesa', 'direccion', 'estado', 'medio_pago', 'total', 'notas', 'caja_id', 'recibido', 'vuelto', 'cobrado_at', 'clave_operacion', 'cuenta_id', 'pagado', 'devuelto', 'anulado_at', 'motivo_cancelacion'];
 
     protected function casts(): array
     {
@@ -26,6 +29,11 @@ class Pedido extends Model
     public function getSaldoPendienteAttribute(): string
     {
         return Money::decimal($this->anulado_at || $this->estado === 'cancelado' ? 0 : max(0, Money::cents($this->total ?? 0) - Money::cents($this->pagado ?? 0)));
+    }
+
+    public function cliente()
+    {
+        return $this->belongsTo(Cliente::class);
     }
 
     public function detalles()

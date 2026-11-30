@@ -5,10 +5,11 @@ namespace App\Models;
 use App\Support\AdministracionPlataforma;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Laravel\Sanctum\HasApiTokens;
 
 class AdministradorPlataforma extends Authenticatable
 {
-    use SoftDeletes;
+    use HasApiTokens, SoftDeletes;
 
     protected $table = 'administradores_plataforma';
 

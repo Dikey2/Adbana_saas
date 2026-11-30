@@ -43,6 +43,8 @@
                     <label>Lema<input maxlength="80" x-model="configNegocio.lema" placeholder="Pollo a la brasa al carbón"></label>
                     <label>Color de marca<input type="color" x-model="configNegocio.color"></label>
                     <label>Portada (enlace HTTPS a una imagen)<input maxlength="255" x-model="configNegocio.portada" placeholder="https://…/portada.png"></label>
+                    <label>Latitud (mapa de la app)<input type="number" step="any" min="-90" max="90" x-model="configNegocio.latitud" placeholder="-16.3989"></label>
+                    <label>Longitud (mapa de la app)<input type="number" step="any" min="-180" max="180" x-model="configNegocio.longitud" placeholder="-71.5350"></label>
                 </div>
                 <div x-show="configNegocio.modalidades.includes('mesa')">
                     <h2>3. Prepara tus mesas</h2>

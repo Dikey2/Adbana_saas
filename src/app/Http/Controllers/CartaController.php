@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Categoria;
+use App\Models\Cliente;
 use App\Models\CuentaMesa;
 use App\Models\DetallePedido;
 use App\Models\Mesa;
@@ -113,6 +114,8 @@ class CartaController extends Controller
     public function crearPedido(Request $request, string $slug)
     {
         $restaurante = $this->restauranteActivo($slug);
+        $usuario = auth('sanctum')->user();
+        $cliente = $usuario instanceof Cliente && $usuario->activo ? $usuario : null;
 
         $datos = $request->validate([
             'clave_operacion' => ['required', 'uuid'],
@@ -139,10 +142,10 @@ class CartaController extends Controller
             ]);
         }
 
-        $pedido = app(RestauranteContexto::class)->ejecutar($restaurante['id'], function () use ($datos, $restaurante, $cantidades) {
+        $pedido = app(RestauranteContexto::class)->ejecutar($restaurante['id'], function () use ($datos, $restaurante, $cantidades, $cliente) {
             return app(PedidoPublicoIdempotente::class)->ejecutar(
                 $restaurante['id'], $datos['clave_operacion'], $datos,
-                function () use ($datos, $restaurante, $cantidades) {
+                function () use ($datos, $restaurante, $cantidades, $cliente) {
                     $modalidades = $restaurante['configuracion']['modalidades'] ?? ['mesa', 'recojo', 'delivery'];
                     if (! in_array($datos['tipo'], $modalidades, true)) {
                         throw ValidationException::withMessages(['tipo' => 'El restaurante no ofrece esta modalidad.']);
@@ -173,6 +176,8 @@ class CartaController extends Controller
                         'estado'         => 'pendiente',
                         'total'          => Money::decimal($totalCents),
                         'cuenta_id'      => $cuenta?->id,
+                        // Pedido hecho desde la app con sesión de cliente: queda en su historial y recibe notificaciones.
+                        'cliente_id'     => $cliente?->id,
                     ]);
 
                     $costos = app(InventarioPedido::class)->descontar($pedido, $cantidades, null, 'pedido', $productos);

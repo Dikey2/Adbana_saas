@@ -16,6 +16,10 @@ use App\Http\Controllers\GastoController;
 use App\Http\Controllers\GoogleAuthController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\MesaController;
+use App\Http\Controllers\Movil\AuthMovilController;
+use App\Http\Controllers\Movil\ClienteMovilController;
+use App\Http\Controllers\Movil\DispositivoController;
+use App\Http\Controllers\Movil\PlataformaMovilController;
 use App\Http\Controllers\ModeloCartaController;
 use App\Http\Controllers\PedidoController;
 use App\Http\Controllers\PerfilController;
@@ -47,7 +51,31 @@ Route::get('/carta/{slug}/productos/{id}/modelo', [ModeloCartaController::class,
 Route::get('/carta/{slug}', [CartaController::class, 'mostrar']);
 Route::post('/carta/{slug}/pedidos', [CartaController::class, 'crearPedido'])->middleware('throttle:pedidos-publicos');
 
-Route::middleware('auth:sanctum')->group(function () {
+// App móvil multiplataforma: clientes, administrador y supervisor.
+Route::prefix('movil')->group(function () {
+    Route::post('/clientes/registro', [AuthMovilController::class, 'registrarCliente'])->middleware('throttle:10,1');
+    Route::post('/clientes/login', [AuthMovilController::class, 'loginCliente'])->middleware('throttle:login');
+    Route::post('/plataforma/login', [AuthMovilController::class, 'loginPlataforma'])->middleware('throttle:login');
+
+    Route::middleware(['auth:sanctum', 'tipo:cliente,plataforma,personal'])->group(function () {
+        Route::post('/dispositivos', [DispositivoController::class, 'registrar']);
+        Route::delete('/dispositivos', [DispositivoController::class, 'eliminar']);
+    });
+    Route::middleware(['auth:sanctum', 'tipo:cliente,plataforma'])->group(function () {
+        Route::get('/me', [AuthMovilController::class, 'me']);
+        Route::post('/logout', [AuthMovilController::class, 'logout']);
+    });
+    Route::middleware(['auth:sanctum', 'tipo:cliente'])->get('/clientes/pedidos', [ClienteMovilController::class, 'pedidos']);
+    Route::middleware(['auth:sanctum', 'tipo:plataforma'])->prefix('plataforma')->group(function () {
+        Route::get('/resumen', [PlataformaMovilController::class, 'resumen']);
+        Route::get('/restaurantes', [PlataformaMovilController::class, 'restaurantes']);
+        Route::patch('/restaurantes/{id}', [PlataformaMovilController::class, 'actualizarRestaurante']);
+        Route::get('/clientes', [PlataformaMovilController::class, 'clientes']);
+        Route::patch('/clientes/{id}', [PlataformaMovilController::class, 'actualizarCliente']);
+    });
+});
+
+Route::middleware(['auth:sanctum', 'tipo:personal'])->group(function () {
     Route::middleware('rol:dueno')->group(function () {
         Route::get('/configuracion', [ConfiguracionRestauranteController::class, 'show']);
         Route::put('/configuracion', [ConfiguracionRestauranteController::class, 'update']);

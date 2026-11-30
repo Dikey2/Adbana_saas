@@ -41,4 +41,8 @@ return [
         'redirect' => env('GOOGLE_REDIRECT_URI') ?: (rtrim(env('APP_URL', 'http://localhost:8080'), '/') . '/api/auth/google/callback'),
     ],
 
+    'firebase' => [
+        'credentials_base64' => env('FIREBASE_CREDENTIALS_BASE64'),
+    ],
+
 ];

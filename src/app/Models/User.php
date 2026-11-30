@@ -42,6 +42,11 @@ class User extends Authenticatable
         ];
     }
 
+    public function dispositivos()
+    {
+        return $this->morphMany(Dispositivo::class, 'propietario');
+    }
+
     public function restaurante()
     {
         return $this->belongsTo(Restaurante::class);

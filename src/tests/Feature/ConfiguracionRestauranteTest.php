@@ -116,14 +116,16 @@ class ConfiguracionRestauranteTest extends TestCase
         $this->putJson('/api/configuracion', $this->configuracion(['color' => 'red']))->assertUnprocessable()->assertJsonValidationErrors('color');
         $this->putJson('/api/configuracion', $this->configuracion(['portada' => 'javascript:alert(1)']))->assertUnprocessable()->assertJsonValidationErrors('portada');
         $this->putJson('/api/configuracion', $this->configuracion([
-            'publicado' => true, 'rubro' => 'pollerias', 'lema' => 'Pollo al carbón', 'color' => '#B23A2B', 'portada' => 'https://example.com/portada.png',
+            'publicado' => true, 'rubro' => 'pollerias', 'lema' => 'Pollo al carbón', 'color' => '#B23A2B', 'portada' => 'https://example.com/portada.png', 'latitud' => -16.3989, 'longitud' => -71.535,
         ]))->assertOk();
         $this->getJson('/api/restaurantes')->assertOk()
             ->assertJsonPath('data.0.configuracion.rubro', 'pollerias')
             ->assertJsonPath('data.0.configuracion.lema', 'Pollo al carbón')
             ->assertJsonPath('data.0.configuracion.color', '#B23A2B')
             ->assertJsonPath('data.0.configuracion.portada', 'https://example.com/portada.png')
-            ->assertJsonPath('data.0.configuracion.ubicacion_ar.radio_metros', 80);
+            ->assertJsonPath('data.0.configuracion.ubicacion_ar.radio_metros', 80)
+            ->assertJsonPath('data.0.configuracion.latitud', -16.3989);
+        $this->putJson('/api/configuracion', $this->configuracion(['latitud' => 120, 'longitud' => 0]))->assertUnprocessable()->assertJsonValidationErrors('latitud');
     }
 
     public function test_modelo_usdz_para_app_ios_acepta_solo_usdz_o_modelos_incluidos(): void

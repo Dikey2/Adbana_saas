@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\PermisoMiddleware;
 use App\Http\Middleware\RolMiddleware;
+use App\Http\Middleware\TipoCuenta;
 use App\Http\Middleware\TiemposRespuesta;
 use App\Http\Middleware\VerificarCorsEstricto;
 use Illuminate\Auth\AuthenticationException;
@@ -36,6 +37,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'rol' => RolMiddleware::class,
             'permiso' => PermisoMiddleware::class,
+            'tipo' => TipoCuenta::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
