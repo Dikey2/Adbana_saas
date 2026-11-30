@@ -888,7 +888,7 @@ document.addEventListener('alpine:init', () => {
 
             inicial: '0', contado: '', movimiento: { tipo: 'salida', monto: '', motivo: '' },
 
-            producto: { imagen:'',modelo_3d:'',descripcion:'',nombre: '', precio: '', costo: '', stock: 0, stock_minimo: 0, categoria_id: '', activo: true, requiere_cocina:true, es_insumo:false, unidad:'unidad' },
+            producto: { imagen:'',modelo_3d:'',modelo_usdz:'',descripcion:'',nombre: '', precio: '', costo: '', stock: 0, stock_minimo: 0, categoria_id: '', activo: true, requiere_cocina:true, es_insumo:false, unidad:'unidad' },
 
             categoriaNombre: '', stockForm: { es_merma:false, producto_id: '', tipo: 'entrada', cantidad: '', stock_real: '', motivo: '' },
 
@@ -1565,19 +1565,20 @@ document.addEventListener('alpine:init', () => {
 
             guardarPlatoCarta() {
                 return this.accion(async () => {
-                    const { id, nombre, descripcion, precio, categoria_id, activo, foto } = this.platoCarta;
+                    const { id, nombre, descripcion, precio, categoria_id, activo, foto, modelo, modelo_usdz } = this.platoCarta;
                     const datos = {
-                        nombre, descripcion, precio, categoria_id: categoria_id || null, activo,
+                        nombre, descripcion, precio, categoria_id: categoria_id || null, activo, modelo_usdz: modelo_usdz || null,
                         ...(!id ? { stock: Number(this.platoCarta.stock || 0) } : {}),
                     };
                     const ruta = '/productos' + (id ? '/' + id : '');
-                    if (foto) {
+                    if (foto || modelo) {
                         const formulario = new FormData();
                         for (const [campo, valor] of Object.entries(datos)) {
                             formulario.append(campo, typeof valor === 'boolean' ? Number(valor) : valor ?? '');
                         }
                         if (id) formulario.append('_method', 'PATCH');
-                        formulario.append('foto', foto);
+                        if (foto) formulario.append('foto', foto);
+                        if (modelo) formulario.append('modelo', modelo);
                         await this.api(ruta, 'POST', formulario);
                     } else {
                         await this.api(ruta, id ? 'PATCH' : 'POST', datos);
@@ -1600,7 +1601,7 @@ document.addEventListener('alpine:init', () => {
 
                     await this.api('/productos' + (p.id ? '/' + p.id : ''), p.id ? 'PATCH' : 'POST', p);
 
-                    this.producto = { imagen:'',modelo_3d:'',descripcion:'',nombre: '', precio: '', costo: '', stock: 0, stock_minimo: 0, categoria_id: '', activo: true, requiere_cocina:true, es_insumo:false, unidad:'unidad' };
+                    this.producto = { imagen:'',modelo_3d:'',modelo_usdz:'',descripcion:'',nombre: '', precio: '', costo: '', stock: 0, stock_minimo: 0, categoria_id: '', activo: true, requiere_cocina:true, es_insumo:false, unidad:'unidad' };
 
                     this.aviso = this.t('msg_prod_guardado'); await this.actualizar();
 

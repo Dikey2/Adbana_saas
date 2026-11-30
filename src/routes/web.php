@@ -38,5 +38,7 @@ Route::get('/restablecer-password', [WebPagesController::class, 'restablecerPass
 Route::get('/c/{slug}', [WebPagesController::class, 'carta'])->where('slug', '[a-z0-9\-]+');
 Route::get('/m/{slug}', [WebPagesController::class, 'carta'])->where('slug', '[a-z0-9\-]+');
 
+Route::get('/modelos-3d/{archivo}', [\App\Http\Controllers\ProductoController::class, 'modelo'])
+    ->where('archivo', '[A-Za-z0-9]{40}\.(usdz|glb)');
 Route::get('/fotos-platos/{archivo}', [\App\Http\Controllers\ProductoController::class, 'foto'])
     ->where('archivo', '[A-Za-z0-9]{40}\.(jpg|jpeg|png|webp)');

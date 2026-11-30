@@ -27,6 +27,23 @@
                     <label>Teléfono<input maxlength="30" x-model="configNegocio.telefono" type="tel"></label>
                     <label>Horario de atención<input maxlength="200" x-model="configNegocio.horario" placeholder="Lunes a sábado, 12:00 a 22:00"></label>
                 </div>
+                <h3>Cómo te ve la app Adbana AR (iPhone)</h3>
+                <p class="muted">Con el restaurante publicado, aparece en el inicio de la app con este rubro, lema, color y portada.</p>
+                <div class="setup-fields">
+                    <label>Rubro<select x-model="configNegocio.rubro">
+                        <option value="">Sin rubro</option>
+                        <option value="pollerias">Pollerías</option>
+                        <option value="hamburguesas">Hamburguesas</option>
+                        <option value="pizzas">Pizzas</option>
+                        <option value="pescados">Pescados</option>
+                        <option value="asiatica">Asiática</option>
+                        <option value="postres">Postres</option>
+                        <option value="frutas">Frutas y jugos</option>
+                    </select></label>
+                    <label>Lema<input maxlength="80" x-model="configNegocio.lema" placeholder="Pollo a la brasa al carbón"></label>
+                    <label>Color de marca<input type="color" x-model="configNegocio.color"></label>
+                    <label>Portada (enlace HTTPS a una imagen)<input maxlength="255" x-model="configNegocio.portada" placeholder="https://…/portada.png"></label>
+                </div>
                 <div x-show="configNegocio.modalidades.includes('mesa')">
                     <h2>3. Prepara tus mesas</h2>
                     <p class="muted">Genera Mesa 01, Mesa 02… hasta el número indicado. Repetir este paso no duplica ni elimina mesas; después puedes cambiar nombres y zonas.</p>

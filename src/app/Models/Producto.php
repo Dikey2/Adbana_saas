@@ -17,7 +17,7 @@ class Producto extends Model
 
     protected $fillable = [
         'restaurante_id', 'categoria_id', 'nombre', 'descripcion',
-        'precio', 'costo', 'stock', 'stock_minimo', 'imagen', 'modelo_3d', 'activo', 'requiere_cocina', 'es_insumo', 'unidad',
+        'precio', 'costo', 'stock', 'stock_minimo', 'imagen', 'modelo_3d', 'modelo_usdz', 'activo', 'requiere_cocina', 'es_insumo', 'unidad',
     ];
 
     protected function casts(): array

@@ -19,6 +19,10 @@
                             <option :value="categoria.id" x-text="categoria.nombre"></option>
                         </template>
                     </select></label>
+                    @include('layouts.modelo-usdz-select', ['modelo' => 'platoCarta.modelo_usdz'])
+                    <p x-show="platoCarta.modelo_usdz && platoCarta.modelo_usdz.startsWith('/modelos-3d/')" class="muted">Este plato usa un modelo 3D subido por ti.</p>
+                    <label>O sube tu propio modelo 3D<input type="file" accept=".usdz,.glb,model/vnd.usdz+zip,model/gltf-binary" @change="platoCarta.modelo = $event.target.files[0] || null"></label>
+                    <small>.usdz para la app iPhone (puedes crearlo con la app Reality Composer o "Object Capture") · .glb para la carta web · hasta 40 MB</small>
                     <label x-show="!platoCarta.id">Porciones disponibles<input type="number" x-model="platoCarta.stock" min="0" step="1"></label>
                     <label><input type="checkbox" x-model="platoCarta.activo"> Mostrar en la carta</label>
                     <button class="primary" :disabled="busy">Guardar plato</button>
@@ -26,7 +30,7 @@
                 </div>
             </template>
         </form>
-        <button type="button" :disabled="busy" @click="platoCarta={nombre:'', descripcion:'', precio:'', imagen:'', categoria_id:'', stock:0, activo:true}">Añadir plato</button>
+        <button type="button" :disabled="busy" @click="platoCarta={nombre:'', descripcion:'', precio:'', imagen:'', modelo_usdz:'', categoria_id:'', stock:0, activo:true}">Añadir plato</button>
         <div class="carta-tarjetas">
             <template x-for="plato in editorCarta.data.filter(p=>!p.es_insumo)" :key="plato.id">
                 <article class="card carta-plato-editor">

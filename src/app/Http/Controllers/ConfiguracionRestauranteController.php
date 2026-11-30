@@ -16,6 +16,9 @@ use Illuminate\Validation\ValidationException;
 
 class ConfiguracionRestauranteController extends Controller
 {
+    /** Rubros que la app iOS usa para filtrar el inicio (enum Rubro). */
+    public const RUBROS = ['pollerias', 'hamburguesas', 'pizzas', 'pescados', 'asiatica', 'postres', 'frutas'];
+
     public function show(Request $request): JsonResponse
     {
         return response()->json([
@@ -39,6 +42,11 @@ class ConfiguracionRestauranteController extends Controller
             'telefono' => ['nullable', 'string', 'max:30'],
             'publicado' => ['required', 'boolean'],
             'cantidad_mesas' => ['required', 'integer', 'min:0', 'max:200'],
+            // Presentación en la app iOS (inicio, filtros por rubro y tarjeta del restaurante).
+            'rubro' => ['nullable', 'in:'.implode(',', self::RUBROS)],
+            'lema' => ['nullable', 'string', 'max:80'],
+            'color' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/'],
+            'portada' => ['nullable', 'string', 'max:255', 'regex:~^(https://[^\\s]+|/(?!/)[^\\s]*)$~'],
         ]);
         DB::transaction(function () use ($request, $datos): void {
             $restaurante = Restaurante::whereKey($request->user()->restaurante_id)->lockForUpdate()->firstOrFail();
@@ -57,7 +65,8 @@ class ConfiguracionRestauranteController extends Controller
             $restaurante->forceFill([
                 'telefono' => $datos['telefono'],
                 'publicado' => $datos['publicado'],
-                'configuracion' => collect($datos)->except(['publicado', 'telefono', 'cantidad_mesas'])->all(),
+                // Se conservan las claves no editadas aquí (p. ej. ubicacion_ar de la app iOS).
+                'configuracion' => array_merge($restaurante->configuracion ?? [], collect($datos)->except(['publicado', 'telefono', 'cantidad_mesas'])->all()),
             ])->save();
         });
         Cache::forget('carta:'.$request->user()->restaurante->slug);

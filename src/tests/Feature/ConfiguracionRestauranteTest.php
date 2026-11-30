@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Models\CuentaMesa;
 use App\Models\Mesa;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Tests\Concerns\PreparaDatos;
 use Tests\TestCase;
@@ -102,6 +104,74 @@ class ConfiguracionRestauranteTest extends TestCase
         $this->patchJson('/api/productos/'.$producto->id, ['modelo_3d' => 'https://example.com/model.html'])->assertUnprocessable();
         $this->patchJson('/api/productos/'.$producto->id, ['modelo_3d' => '/demo-ar/assets/pizza.glb', 'imagen' => 'https://example.com/plato.webp'])->assertOk();
         $this->getJson('/api/carta/'.$r->slug)->assertOk()->assertJsonPath('carta.0.productos.0.modelo_3d', '/api/carta/'.$r->slug.'/productos/'.$producto->id.'/modelo');
+    }
+
+    public function test_presentacion_para_app_ios_se_publica_y_conserva_otras_claves(): void
+    {
+        $r = $this->crearRestaurante();
+        $r->forceFill(['configuracion' => ['ubicacion_ar' => ['latitud' => -12.05, 'longitud' => -77.04, 'radio_metros' => 80]]])->save();
+        $this->actuarComo($this->crearUsuario($r));
+        $this->crearProducto($r);
+        $this->putJson('/api/configuracion', $this->configuracion(['rubro' => 'tacos']))->assertUnprocessable()->assertJsonValidationErrors('rubro');
+        $this->putJson('/api/configuracion', $this->configuracion(['color' => 'red']))->assertUnprocessable()->assertJsonValidationErrors('color');
+        $this->putJson('/api/configuracion', $this->configuracion(['portada' => 'javascript:alert(1)']))->assertUnprocessable()->assertJsonValidationErrors('portada');
+        $this->putJson('/api/configuracion', $this->configuracion([
+            'publicado' => true, 'rubro' => 'pollerias', 'lema' => 'Pollo al carbón', 'color' => '#B23A2B', 'portada' => 'https://example.com/portada.png',
+        ]))->assertOk();
+        $this->getJson('/api/restaurantes')->assertOk()
+            ->assertJsonPath('data.0.configuracion.rubro', 'pollerias')
+            ->assertJsonPath('data.0.configuracion.lema', 'Pollo al carbón')
+            ->assertJsonPath('data.0.configuracion.color', '#B23A2B')
+            ->assertJsonPath('data.0.configuracion.portada', 'https://example.com/portada.png')
+            ->assertJsonPath('data.0.configuracion.ubicacion_ar.radio_metros', 80);
+    }
+
+    public function test_modelo_usdz_para_app_ios_acepta_solo_usdz_o_modelos_incluidos(): void
+    {
+        $r = $this->crearRestaurante();
+        $this->actuarComo($this->crearUsuario($r));
+        $producto = $this->crearProducto($r);
+        foreach (['https://example.com/plato.glb', 'javascript:alert(1)', 'escaneo:../x', 'http://example.com/plato.usdz'] as $invalido) {
+            $this->patchJson('/api/productos/'.$producto->id, ['modelo_usdz' => $invalido])->assertUnprocessable();
+        }
+        foreach (['https://example.com/plato.usdz', 'receta:pizza', 'escaneo:combo_pollo'] as $valido) {
+            $this->patchJson('/api/productos/'.$producto->id, ['modelo_usdz' => $valido])->assertOk();
+        }
+        $this->getJson('/api/carta/'.$r->slug)->assertOk()->assertJsonPath('carta.0.productos.0.modelo_usdz', 'escaneo:combo_pollo');
+        $this->patchJson('/api/productos/'.$producto->id, ['modelo_usdz' => null])->assertOk();
+        $this->getJson('/api/carta/'.$r->slug)->assertOk()->assertJsonPath('carta.0.productos.0.modelo_usdz', null);
+    }
+
+    public function test_subir_modelo_3d_usdz_y_glb_desde_el_panel(): void
+    {
+        Storage::fake('public');
+        $r = $this->crearRestaurante();
+        $this->actuarComo($this->crearUsuario($r));
+        $producto = $this->crearProducto($r);
+        $falso = UploadedFile::fake()->createWithContent('plato.usdz', 'no soy un zip');
+        $this->post('/api/productos/'.$producto->id, ['_method' => 'PATCH', 'modelo' => $falso], ['Accept' => 'application/json'])
+            ->assertUnprocessable()->assertJsonValidationErrors('modelo');
+        $exe = UploadedFile::fake()->createWithContent('plato.exe', "PK\x03\x04resto");
+        $this->post('/api/productos/'.$producto->id, ['_method' => 'PATCH', 'modelo' => $exe], ['Accept' => 'application/json'])
+            ->assertUnprocessable()->assertJsonValidationErrors('modelo');
+
+        $usdz = UploadedFile::fake()->createWithContent('Pollo.USDZ', "PK\x03\x04contenido-usdz");
+        $ruta = $this->post('/api/productos/'.$producto->id, ['_method' => 'PATCH', 'modelo' => $usdz], ['Accept' => 'application/json'])
+            ->assertOk()->json('modelo_usdz');
+        $this->assertMatchesRegularExpression('~^/modelos-3d/[A-Za-z0-9]{40}\.usdz$~', $ruta);
+        $this->getJson('/api/carta/'.$r->slug)->assertOk()->assertJsonPath('carta.0.productos.0.modelo_usdz', $ruta);
+        $this->get($ruta)->assertOk()->assertHeader('Content-Type', 'model/vnd.usdz+zip');
+
+        $glb = UploadedFile::fake()->createWithContent('pollo.glb', 'glTFcontenido-glb');
+        $rutaGlb = $this->post('/api/productos/'.$producto->id, ['_method' => 'PATCH', 'modelo' => $glb], ['Accept' => 'application/json'])
+            ->assertOk()->json('modelo_3d');
+        $this->assertMatchesRegularExpression('~^/modelos-3d/[A-Za-z0-9]{40}\.glb$~', $rutaGlb);
+        $proxy = '/api/carta/'.$r->slug.'/productos/'.$producto->id.'/modelo';
+        $this->getJson('/api/carta/'.$r->slug)->assertOk()
+            ->assertJsonPath('carta.0.productos.0.modelo_3d', $proxy)
+            ->assertJsonPath('carta.0.productos.0.modelo_usdz', $ruta);
+        $this->get($proxy)->assertOk()->assertHeader('Content-Type', 'model/gltf-binary');
+        $this->get('/modelos-3d/'.str_repeat('a', 40).'.usdz')->assertNotFound();
     }
 
     public function test_qr_resuelve_solo_la_mesa_del_restaurante_y_no_contamina_cache(): void

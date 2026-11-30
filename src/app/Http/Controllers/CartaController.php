@@ -43,7 +43,7 @@ class CartaController extends Controller
                     ->where('restaurante_id', $restaurante->id)
                     ->where('activo', true)->where('es_insumo', false)
                     ->orderBy('nombre')
-                    ->get(['id', 'categoria_id', 'nombre', 'descripcion', 'precio', 'imagen', 'modelo_3d', 'stock']);
+                    ->get(['id', 'categoria_id', 'nombre', 'descripcion', 'precio', 'imagen', 'modelo_3d', 'modelo_usdz', 'stock']);
 
                 $menu = [];
 
@@ -249,6 +249,7 @@ class CartaController extends Controller
             'precio' => $p->precio,
             'imagen' => $p->imagen,
             'modelo_3d' => $p->modelo_3d && str_starts_with($p->modelo_3d, '/') ? '/api/carta/'.rawurlencode($slug).'/productos/'.$p->id.'/modelo' : $p->modelo_3d,
+            'modelo_usdz' => $p->modelo_usdz,
             'disponible' => $p->stock_disponible > 0,
         ])->values()->all();
     }

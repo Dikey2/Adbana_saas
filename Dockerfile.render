@@ -1,0 +1,23 @@
+# Imagen única para Render: nginx + PHP-FPM en el mismo contenedor, escuchando en $PORT.
+FROM php:8.4-fpm-alpine
+RUN apk add --no-cache nginx gettext postgresql-dev icu-dev oniguruma-dev libzip-dev $PHPIZE_DEPS linux-headers \
+ && docker-php-ext-install pdo_pgsql opcache intl mbstring bcmath pcntl zip \
+ && pecl install redis && docker-php-ext-enable redis && apk del $PHPIZE_DEPS linux-headers
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+WORKDIR /var/www
+COPY src/composer.json src/composer.lock ./
+RUN composer install --no-dev --prefer-dist --no-interaction --no-scripts --no-autoloader
+COPY src/ ./
+RUN rm -f bootstrap/cache/*.php .env \
+ && composer dump-autoload --no-dev --optimize --no-scripts \
+ && mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs storage/app/public bootstrap/cache \
+ && chown -R www-data:www-data storage bootstrap/cache
+COPY deploy/php-production.ini /usr/local/etc/php/conf.d/production.ini
+COPY deploy/render/php-fpm.conf /usr/local/etc/php-fpm.d/zz-render.conf
+COPY deploy/render/nginx.conf.template /etc/nginx/templates/adbana.conf.template
+COPY deploy/render/start.sh /usr/local/bin/adbana-render
+RUN sed -i 's/\r$//' /usr/local/bin/adbana-render && chmod +x /usr/local/bin/adbana-render \
+ && rm -f /etc/nginx/http.d/default.conf
+ENV PORT=10000
+EXPOSE 10000
+CMD ["adbana-render"]

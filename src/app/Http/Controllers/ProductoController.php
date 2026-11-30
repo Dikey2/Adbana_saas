@@ -7,6 +7,9 @@ use App\Models\MovimientoStock;
 use App\Models\Producto;
 use App\Models\Receta;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -101,6 +104,38 @@ class ProductoController extends Controller
         return response()->json(['message' => 'Producto eliminado.']);
     }
 
+    public function modelo(string $archivo): StreamedResponse
+    {
+        $ruta = 'modelos-3d/'.$archivo;
+        abort_unless(Storage::disk('public')->exists($ruta), 404);
+        $tipo = str_ends_with($archivo, '.usdz') ? 'model/vnd.usdz+zip' : 'model/gltf-binary';
+
+        return Storage::disk('public')->response($ruta, null, [
+            'Content-Type' => $tipo,
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'public, max-age=300',
+            'Access-Control-Allow-Origin' => '*',
+        ]);
+    }
+
+    /**
+     * Guarda el archivo 3D con nombre aleatorio tras comprobar su firma (USDZ es un ZIP, GLB empieza con "glTF").
+     * Devuelve el campo del producto que apunta a él: modelo_usdz (iPhone) o modelo_3d (web).
+     */
+    private function guardarModelo(UploadedFile $archivo): array
+    {
+        $extension = strtolower($archivo->getClientOriginalExtension());
+        $firma = (string) file_get_contents($archivo->getRealPath(), false, null, 0, 4);
+        $esperada = $extension === 'usdz' ? "PK\x03\x04" : 'glTF';
+        if ($firma !== $esperada) {
+            throw ValidationException::withMessages(['modelo' => 'El archivo no es un modelo '.strtoupper($extension).' válido.']);
+        }
+        $ruta = $archivo->storeAs('modelos-3d', Str::random(40).'.'.$extension, 'public');
+        abort_unless(is_string($ruta), 500, 'No se pudo guardar el modelo 3D.');
+
+        return [$extension === 'usdz' ? 'modelo_usdz' : 'modelo_3d' => '/'.$ruta];
+    }
+
     public function foto(string $archivo): StreamedResponse
     {
         $ruta = 'fotos-platos/'.$archivo;
@@ -115,6 +150,8 @@ class ProductoController extends Controller
         $reglas = [
             'imagen'          => ['nullable', 'string', 'max:255', 'regex:~^(https://[^\\s]+|/(?!/)[^\\s]*)$~'],
             'modelo_3d'       => ['nullable', 'string', 'max:255', 'regex:~^(https://[^\\s]+|/(?!/)[^\\s]*)\\.glb$~'],
+            // App iOS: URL .usdz o un modelo incluido en la app (escaneo:<nombre> / receta:<id>).
+            'modelo_usdz'     => ['nullable', 'string', 'max:255', 'regex:~^((https://[^\\s]+|/(?!/)[^\\s]*)\\.usdz|escaneo:[a-z0-9_]{1,60}|receta:[a-z0-9_]{1,60})$~'],
             'requiere_cocina' => ['sometimes', 'boolean'],
             'es_insumo'       => ['sometimes', 'boolean'],
             'unidad'          => ['sometimes', 'string', 'max:20'],
@@ -129,6 +166,8 @@ class ProductoController extends Controller
         ];
 
         $reglas['foto'] = ['sometimes', 'required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096', 'dimensions:max_width=6000,max_height=6000'];
+        // Archivo 3D: .usdz (app iPhone, RealityKit) o .glb (carta web / Android). Máx. 40 MB, el límite de la app.
+        $reglas['modelo'] = ['sometimes', 'required', 'file', 'extensions:usdz,glb', 'max:40960'];
         $datos = $request->validate($reglas, ['stock.prohibited' => 'El stock se cambia desde /api/stock/movimientos.']);
         if ($request->hasFile('foto')) {
             $ruta = $request->file('foto')->store('fotos-platos', 'public');
@@ -136,6 +175,10 @@ class ProductoController extends Controller
             $datos['imagen'] = '/fotos-platos/'.basename($ruta);
         }
         unset($datos['foto']);
+        if ($request->hasFile('modelo')) {
+            $datos = array_merge($datos, $this->guardarModelo($request->file('modelo')));
+        }
+        unset($datos['modelo']);
 
         return $datos;
     }
