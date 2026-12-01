@@ -175,6 +175,21 @@ class MovilTest extends TestCase
         $this->withToken($token)->getJson('/api/movil/canal')->assertNotFound();
     }
 
+    public function test_dueno_ubica_su_restaurante_y_aparece_en_el_catalogo(): void
+    {
+        $r = $this->crearRestaurante();
+        $r->forceFill(['publicado' => true, 'configuracion' => ['rubro' => 'pollerias', 'ubicacion_ar' => ['radio_metros' => 50]]])->save();
+        $this->actuarComo($this->crearUsuario($r));
+        $this->putJson('/api/movil/ubicacion', ['latitud' => 120, 'longitud' => 0])->assertUnprocessable();
+        $this->putJson('/api/movil/ubicacion', ['latitud' => -16.3989123, 'longitud' => -71.5350456])->assertOk()->assertJsonPath('latitud', -16.398912);
+        $this->getJson('/api/restaurantes')->assertOk()
+            ->assertJsonPath('data.0.configuracion.latitud', -16.398912)
+            ->assertJsonPath('data.0.configuracion.rubro', 'pollerias')
+            ->assertJsonPath('data.0.configuracion.ubicacion_ar.radio_metros', 50);
+        $this->actuarComo($this->crearUsuario($r, 'mozo'));
+        $this->putJson('/api/movil/ubicacion', ['latitud' => -16.4, 'longitud' => -71.5])->assertForbidden();
+    }
+
     public function test_dispositivo_cambia_de_dueno_al_iniciar_otra_sesion_en_el_mismo_telefono(): void
     {
         $a = $this->registrarCliente()['token'];

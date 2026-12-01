@@ -20,6 +20,7 @@ use App\Http\Controllers\Movil\AuthMovilController;
 use App\Http\Controllers\Movil\ClienteMovilController;
 use App\Http\Controllers\Movil\DispositivoController;
 use App\Http\Controllers\Movil\PlataformaMovilController;
+use App\Http\Controllers\Movil\UbicacionMovilController;
 use App\Http\Controllers\ModeloCartaController;
 use App\Http\Controllers\PedidoController;
 use App\Http\Controllers\PerfilController;
@@ -67,6 +68,10 @@ Route::prefix('movil')->group(function () {
         Route::post('/logout', [AuthMovilController::class, 'logout']);
     });
     Route::middleware(['auth:sanctum', 'tipo:cliente'])->get('/clientes/pedidos', [ClienteMovilController::class, 'pedidos']);
+    Route::middleware(['auth:sanctum', 'tipo:personal', 'rol:dueno'])->group(function () {
+        Route::get('/ubicacion', [UbicacionMovilController::class, 'show']);
+        Route::put('/ubicacion', [UbicacionMovilController::class, 'update']);
+    });
     Route::middleware(['auth:sanctum', 'tipo:plataforma'])->prefix('plataforma')->group(function () {
         Route::get('/resumen', [PlataformaMovilController::class, 'resumen']);
         Route::get('/restaurantes', [PlataformaMovilController::class, 'restaurantes']);

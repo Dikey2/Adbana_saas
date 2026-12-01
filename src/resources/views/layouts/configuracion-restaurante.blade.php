@@ -46,6 +46,11 @@
                     <label>Latitud (mapa de la app)<input type="number" step="any" min="-90" max="90" x-model="configNegocio.latitud" placeholder="-16.3989"></label>
                     <label>Longitud (mapa de la app)<input type="number" step="any" min="-180" max="180" x-model="configNegocio.longitud" placeholder="-71.5350"></label>
                 </div>
+                <div class="row">
+                    <button type="button" @click="navigator.geolocation ? navigator.geolocation.getCurrentPosition(p => { configNegocio.latitud = p.coords.latitude.toFixed(6); configNegocio.longitud = p.coords.longitude.toFixed(6); }, () => aviso = 'No se pudo obtener tu ubicación. Activa el permiso del navegador o escríbela a mano.') : aviso = 'Tu navegador no permite obtener la ubicación.'">Usar mi ubicación actual</button>
+                    <a x-show="configNegocio.latitud && configNegocio.longitud" :href="'https://www.openstreetmap.org/?mlat=' + configNegocio.latitud + '&mlon=' + configNegocio.longitud + '#map=18/' + configNegocio.latitud + '/' + configNegocio.longitud" target="_blank" rel="noopener">Ver en el mapa</a>
+                </div>
+                <p class="muted">Con latitud y longitud tu restaurante aparece en el mapa "Restaurantes cerca" de la app. También puedes ubicarlo desde la app: Perfil → Ubicar mi restaurante.</p>
                 <div x-show="configNegocio.modalidades.includes('mesa')">
                     <h2>3. Prepara tus mesas</h2>
                     <p class="muted">Genera Mesa 01, Mesa 02… hasta el número indicado. Repetir este paso no duplica ni elimina mesas; después puedes cambiar nombres y zonas.</p>
