@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Movil;
 use App\Http\Controllers\Controller;
 use App\Models\AdministradorPlataforma;
 use App\Models\Cliente;
+use App\Models\User;
+use App\Support\TiempoReal;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -64,6 +66,20 @@ class AuthMovilController extends Controller
         $u = $request->user();
 
         return response()->json(['usuario' => $this->usuario($u)]);
+    }
+
+    /** Canal secreto de tiempo real: el del restaurante para el vendedor, el propio para el cliente. */
+    public function canal(Request $request): JsonResponse
+    {
+        $u = $request->user();
+        $canal = match (true) {
+            $u instanceof Cliente => TiempoReal::canalCliente($u->id),
+            $u instanceof User && $u->restaurante_id !== null => TiempoReal::canalRestaurante($u->restaurante_id),
+            default => null,
+        };
+        abort_if($canal === null, 404, 'Esta cuenta no tiene canal de tiempo real.');
+
+        return response()->json(['canal' => $canal, 'ruta' => 'vivo/'.$canal]);
     }
 
     public function logout(Request $request): JsonResponse

@@ -139,6 +139,42 @@ class MovilTest extends TestCase
         $this->withHeaders(['Authorization' => ''])->postJson('/api/movil/clientes/login', ['email' => 'ana@example.test', 'password' => 'Clave1234'])->assertForbidden();
     }
 
+    public function test_tiempo_real_publica_eventos_en_canales_secretos(): void
+    {
+        $cuenta = ['project_id' => 'demo-adbana', 'client_email' => 'fcm@demo.iam.gserviceaccount.com', 'private_key' => openssl_pkey_export(openssl_pkey_new(['private_key_bits' => 2048]), $pem) ? $pem : ''];
+        config(['services.firebase.credentials_base64' => base64_encode(json_encode($cuenta))]);
+        Http::fake(['oauth2.googleapis.com/*' => Http::response(['access_token' => 'ya29.prueba']), '*' => Http::response(['ok' => true])]);
+        $r = $this->crearRestaurante();
+        $dueno = $this->crearUsuario($r);
+        $producto = $this->crearProducto($r);
+        $sesion = $this->registrarCliente();
+
+        $canalCliente = $this->withToken($sesion['token'])->getJson('/api/movil/canal')->assertOk()->json('canal');
+        $this->assertSame(40, strlen($canalCliente));
+        $pedidoId = $this->withToken($sesion['token'])->postJson('/api/carta/'.$r->slug.'/pedidos', ['clave_operacion' => (string) Str::uuid(), 'cliente_nombre' => 'Ana', 'tipo' => 'recojo', 'items' => [['producto_id' => $producto->id, 'cantidad' => 1]]])->assertCreated()->json('pedido_id');
+        $this->app->terminate();
+
+        $this->app['auth']->forgetGuards();
+        $this->withHeaders(['Authorization' => '']);
+        $this->actuarComo($dueno);
+        $canalRestaurante = $this->getJson('/api/movil/canal')->assertOk()->json('canal');
+        $this->assertNotSame($canalCliente, $canalRestaurante);
+        $this->patchJson('/api/pedidos/'.$pedidoId.'/estado', ['estado' => 'confirmado'])->assertOk();
+        $this->app->terminate();
+
+        $base = 'https://demo-adbana-default-rtdb.firebaseio.com/vivo/';
+        Http::assertSent(fn ($req) => $req->method() === 'PUT' && $req->url() === $base.$canalRestaurante.'.json' && $req['tipo'] === 'nuevo_pedido' && $req['pedido_id'] === $pedidoId);
+        Http::assertSent(fn ($req) => $req->method() === 'PUT' && $req->url() === $base.$canalCliente.'.json' && $req['estado'] === 'confirmado');
+        Http::assertNotSent(fn ($req) => str_contains($req->url(), 'firebaseio.com') && isset($req['cliente_nombre']));
+    }
+
+    public function test_plataforma_no_tiene_canal_de_tiempo_real(): void
+    {
+        $this->admin();
+        $token = $this->postJson('/api/movil/plataforma/login', ['email' => 'superadmin@example.test', 'password' => 'ClavePlataforma123'])->json('token');
+        $this->withToken($token)->getJson('/api/movil/canal')->assertNotFound();
+    }
+
     public function test_dispositivo_cambia_de_dueno_al_iniciar_otra_sesion_en_el_mismo_telefono(): void
     {
         $a = $this->registrarCliente()['token'];

@@ -59,6 +59,7 @@ Route::prefix('movil')->group(function () {
 
     Route::middleware(['auth:sanctum', 'tipo:cliente,plataforma,personal'])->group(function () {
         Route::post('/dispositivos', [DispositivoController::class, 'registrar']);
+        Route::get('/canal', [AuthMovilController::class, 'canal']);
         Route::delete('/dispositivos', [DispositivoController::class, 'eliminar']);
     });
     Route::middleware(['auth:sanctum', 'tipo:cliente,plataforma'])->group(function () {
